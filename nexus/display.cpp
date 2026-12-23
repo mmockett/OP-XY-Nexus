@@ -113,7 +113,7 @@ static inline Node pose(i32 x, i32 y, i32 scale, u32 shade, Paint paint) {
     n.paint = paint;
     return n;
 }
-static inline Node parked() { return pose(hidden_x * unit, hidden_y * unit, unit, 0, keep); }
+static inline Node parked() { return pose(hidden_x * unit, hidden_y * unit, unit, 0, Paint::keep); }
 // A node at home in a grey (0..15): the palette's nearest (city.h's slot).
 static inline Node home(u32 k, u32 grey, Paint paint) {
     return pose(city::home_x[k] * unit, city::home_y[k] * unit, unit, city::slot[grey > 15 ? 15 : grey], paint);
@@ -135,7 +135,7 @@ static inline Node fog(u32 k, u32 bright) {
     u32 d = 0;
     while (d < city::fog_donors && bright >= city::fog_from[d]) ++d;
     if (!d) return parked();
-    return pose(city::home_x[k] * unit, city::home_y[k] * unit, unit, city::fog_donor + d - 1, fill_and_stroke);
+    return pose(city::home_x[k] * unit, city::home_y[k] * unit, unit, city::fog_donor + d - 1, Paint::fill_and_stroke);
 }
 // The advert's pattern for a shape: 1 ramps (the saw, to 30), 2 a checker (saw and pulse into the square,
 // to 85), 3 bars (the narrowing pulse). Pattern 0, circles, is drawn but not shown: shape has no sine now.
@@ -159,53 +159,53 @@ static inline Node restyled(u32 k, const DisplayState& s, const Controls& c, boo
     const u32 low = city::low[k], high = city::high[k], p = city::param[k];
     switch (city::kind[k]) {
     case city::window: {
-        if ((p << 8) < c.bright) return home(k, high, fill_and_stroke);
+        if ((p << 8) < c.bright) return home(k, high, Paint::fill_and_stroke);
         if (s.envelope) {
             // swell: dark windows glow with the envelope, each note its own few (glow_share of them at swell
             // 100), each at its own point of the rise, from its dark grey through the greys to white
             if (!s.glow || r16(static_cast<i32>(k), static_cast<i32>(s.glow_serial), 3) >= ((c.swell * city::glow_share) >> 16))
-                return home(k, low, fill_and_stroke);
+                return home(k, low, Paint::fill_and_stroke);
             i32 lit = 2 * s.glow - static_cast<i32>(r16(static_cast<i32>(k), 0, 40));
             lit = lit < 0 ? 0 : lit > 65536 ? 65536 : lit;
             return home(k, low + (((15u - low) * static_cast<u32>(lit) + r16(static_cast<i32>(k), 0, 41)) >> 16),
-                        fill_and_stroke);
+                        Paint::fill_and_stroke);
         }
         // the envelope unknown: dark windows flare, each note its own few, one after another
         const i32 spread = 154 + static_cast<i32>((c.swell * 973u) >> 16);   // Q10 seconds
         if (held && c.swell && r16(static_cast<i32>(k), static_cast<i32>(s.serial), 3) < (c.swell >> 1) &&
             s.hold >= static_cast<i32>((r16(static_cast<i32>(k), 0, 40) * static_cast<u32>(spread)) >> 16))
-            return home(k, 15, fill_and_stroke);
-        return home(k, low, fill_and_stroke);
+            return home(k, 15, Paint::fill_and_stroke);
+        return home(k, low, Paint::fill_and_stroke);
     }
-    case city::glow: return home(k, (p << 8) < c.bright ? high : low, fill_and_stroke);
+    case city::glow: return home(k, (p << 8) < c.bright ? high : low, Paint::fill_and_stroke);
     case city::glyph:
     case city::panel:
-    case city::neon: return home(k, between(low, high, c.reso), fill_and_stroke);
+    case city::neon: return home(k, between(low, high, c.reso), Paint::fill_and_stroke);
     case city::pattern:
         if (p != pattern_of(c.shape)) return parked();
-        return home(k, smallest(15u, between(low, high, c.reso) + pulse(s, c, held)), fill_and_stroke);
+        return home(k, smallest(15u, between(low, high, c.reso) + pulse(s, c, held)), Paint::fill_and_stroke);
     case city::sand: {
         // in half pixels, the top half up and the bottom half down: its dots, and the panel's grey over the
         // gaps between them (a grey range), which follows the panel's grey
         const i32 d = static_cast<i32>((c.detune * static_cast<u32>(drift) * 2u) >> 16) * (unit / 2);
-        Node n = pose(city::home_x[k] * unit, city::home_y[k] * unit + (p ? d : -d), unit, 0, keep);
+        Node n = pose(city::home_x[k] * unit, city::home_y[k] * unit + (p ? d : -d), unit, 0, Paint::keep);
         if (high) {
             n.shade = city::slot[between(low, high, c.reso)];
-            n.paint = fill_and_stroke;
+            n.paint = Paint::fill_and_stroke;
         }
         return n;
     }
     case city::ring: {
         // param: its ring (bit 0), and whether it is an outline (bit 1, the dish's) or a filled ribbon
         const u32 level = ring_level(c.ring, p & 1u);
-        return level ? home(k, low + (level - 1) * (high - low) / 2, (p & 2u) ? stroke : fill_and_stroke) : parked();
+        return level ? home(k, low + (level - 1) * (high - low) / 2, (p & 2u) ? Paint::stroke : Paint::fill_and_stroke) : parked();
     }
     case city::fog: return fog(k, c.bright);
     case city::stripe: {   // the sun's reflection, cleared from the bottom stripe up as lowcut's step rises
         const u32 step = (c.lowcut * 100u + 32768u) >> 16;
-        return step * (city::sun_stripes + 1) <= (p + 1) * 100u ? home(k, 0, keep) : parked();
+        return step * (city::sun_stripes + 1) <= (p + 1) * 100u ? home(k, 0, Paint::keep) : parked();
     }
-    default: return home(k, 0, keep);
+    default: return home(k, 0, Paint::keep);
     }
 }
 
@@ -218,15 +218,17 @@ static inline i32 fall(i32 level, i32 to, u32 index, i32 dt) {
     const i32 step = ((level - to) >> 4) * (k >> 4) >> 8;
     return level - (step ? step : level > to ? 1 : level < to ? -1 : 0);   // never stuck short of it
 }
-static inline void glow(DisplayState& s, const Input& in, bool held, i32 dt) {
-    s.envelope = envelope_known(in.amp) ? 1u : 0u;
+static inline void glow(DisplayState& s, const opxy::SynthScreenInput& in, bool held, i32 dt) {
+    const auto envelope = in.ampEnvelope();
+    s.envelope = envelope ? 1u : 0u;
     if (!s.envelope) { s.glow = 0; s.stage = 0; return; }
-    const u32 attack = static_cast<u32>(in.amp.attack < 0 ? 0 : in.amp.attack) >> 24;
-    const u32 decay = static_cast<u32>(in.amp.decay < 0 ? 0 : in.amp.decay) >> 24;
-    const u32 release = static_cast<u32>(in.amp.release < 0 ? 0 : in.amp.release) >> 24;
-    const i32 sustain = (in.amp.sustain < 0 ? 0 : in.amp.sustain) >> 15;   // Q16
+    const auto amp = envelope.value();
+    const u32 attack = static_cast<u32>(amp.attack < 0 ? 0 : amp.attack) >> 24;
+    const u32 decay = static_cast<u32>(amp.decay < 0 ? 0 : amp.decay) >> 24;
+    const u32 release = static_cast<u32>(amp.release < 0 ? 0 : amp.release) >> 24;
+    const i32 sustain = (amp.sustain < 0 ? 0 : amp.sustain) >> 15;   // Q16
     if (held) {
-        if (s.stage == 0 || s.stage == 3 || in.note_serial != s.glow_serial) { s.glow_serial = in.note_serial; s.stage = 1; }
+        if (s.stage == 0 || s.stage == 3 || in.noteSerial() != s.glow_serial) { s.glow_serial = in.noteSerial(); s.stage = 1; }
         if (s.stage == 1) {
             s.glow += (city::attack_rate[attack] >> 6) * dt >> 4;
             if (s.glow >= 65536) { s.glow = 65536; s.stage = 2; }
@@ -267,26 +269,26 @@ static inline Node moved(u32 k, const DisplayState& s, const Controls& c, bool h
     const u32 clock = static_cast<u32>(s.clock), p = city::param[k];
     switch (city::kind[k]) {
     case city::light:   // on for about a quarter of every second, each at its own phase
-        return home(k, ((clock + p * 4u) & 1023u) < 230u ? city::high[k] : city::low[k], fill_and_stroke);
+        return home(k, ((clock + p * 4u) & 1023u) < 230u ? city::high[k] : city::low[k], Paint::fill_and_stroke);
     case city::warning: // an aircraft warning light: on for about a quarter of a second every two
-        return home(k, ((clock + p * 8u) & 2047u) < 280u ? city::high[k] : city::low[k], fill_and_stroke);
+        return home(k, ((clock + p * 8u) & 2047u) < 280u ? city::high[k] : city::low[k], Paint::fill_and_stroke);
     case city::orb: {   // the ball's parts, at octave's place on the spire; its rings shown as ring asks
-        Node n = pose(city::home_x[k] * unit, city::home_y[k] * unit + halves(s.ball), unit, 0, keep);
+        Node n = pose(city::home_x[k] * unit, city::home_y[k] * unit + halves(s.ball), unit, 0, Paint::keep);
         if (p & 4u) {
             const u32 g = ring_grey(k, c);
             if (!g) return parked();
             n.shade = city::slot[g - 1];
-            n.paint = fill_and_stroke;
+            n.paint = Paint::fill_and_stroke;
         }
         return n;
     }
     case city::dish: {  // ratio's way, and a swing either way of it while the train runs, a whole degree at a time
-        Node n = home(k, 0, keep);
+        Node n = home(k, 0, Paint::keep);
         if (p & 4u) {   // its rings, outlines
             const u32 g = ring_grey(k, c);
             if (!g) return parked();
             n.shade = city::slot[g - 1];
-            n.paint = stroke;
+            n.paint = Paint::stroke;
         }
         const i32 degrees = (s.dish + (s.dish < 0 ? -5 : 5)) / 10 + ((sway(clock * 5u) * city::dish_sway) >> 10);
         const Turn t = rotation(degrees * 10);
@@ -298,7 +300,7 @@ static inline Node moved(u32 k, const DisplayState& s, const Controls& c, bool h
     case city::shadow: {
         const i32 up = static_cast<i32>((c.bite * static_cast<u32>(rise)) >> 16);   // whole px
         if (city::kind[k] == city::shadow)
-            return pose(city::home_x[k] * unit, city::home_y[k] * unit, unit - up * 10, 0, keep);
+            return pose(city::home_x[k] * unit, city::home_y[k] * unit, unit - up * 10, 0, Paint::keep);
         // drift's wobble, while it hovers and notes are held (easing in and out with the pace): a slow bob, in
         // half pixels, and a slower drift across the roof's plane (down-left and up-right, as the city's
         // lines run), a whole pixel across and a half down at a time
@@ -306,10 +308,10 @@ static inline Node moved(u32 k, const DisplayState& s, const Controls& c, bool h
         const i32 bob = halves((sway(clock * 29u) * city::craft_bob * a) >> 10);
         const i32 across = (((sway(clock * 19u + 9000u) * (city::craft_sway >> 4) >> 6) * a >> 10) + unit / 2) >> 10;
         Node n = pose((city::home_x[k] - across) * unit, (city::home_y[k] - up) * unit + bob + across * (unit / 2),
-                      unit, 0, keep);
+                      unit, 0, Paint::keep);
         if (p) {   // its beacon
             n.shade = city::slot[((clock + 300u) & 1023u) < 120u ? city::high[k] : city::low[k]];
-            n.paint = fill_and_stroke;
+            n.paint = Paint::fill_and_stroke;
         }
         return n;
     }
@@ -317,7 +319,7 @@ static inline Node moved(u32 k, const DisplayState& s, const Controls& c, bool h
         // second half of the poses; the others hidden
         const u32 next = vane_next(s, p / city::vane_shapes);
         if (p % city::vane_shapes != next % city::vane_shapes) return parked();
-        Node n = home(k, 9, stroke);
+        Node n = home(k, 9, Paint::stroke);
         if (next >= city::vane_shapes) n.cos = -unit;
         return n;
     }
@@ -327,15 +329,15 @@ static inline Node moved(u32 k, const DisplayState& s, const Controls& c, bool h
         if (held && c.noise) {
             const u32 r = r16(static_cast<i32>(p), static_cast<i32>(clock >> 6), 61);
             const u32 often = (c.noise * 2u) / 5u;
-            if (r < often / 2) return home(k, 1, fill_and_stroke);
-            if (r < often) return home(k, (city::low[k] + grey) / 2, fill_and_stroke);
+            if (r < often / 2) return home(k, 1, Paint::fill_and_stroke);
+            if (r < often) return home(k, (city::low[k] + grey) / 2, Paint::fill_and_stroke);
         }
-        return home(k, grey, fill_and_stroke);
+        return home(k, grey, Paint::fill_and_stroke);
     }
     case city::train: {
         if (s.run >= (city::train_end - city::train_start) * unit) return parked();
         const i32 d = city::train_start * unit + s.run;
-        return pose(city::home_x[k] * unit + d, city::home_y[k] * unit + (d >> 1), unit, 0, keep);
+        return pose(city::home_x[k] * unit + d, city::home_y[k] * unit + (d >> 1), unit, 0, Paint::keep);
     }
     case city::car: {   // along the road, up it to the right or down it to the left, then out of sight a while;
         // whole pixels along it
@@ -343,9 +345,9 @@ static inline Node moved(u32 k, const DisplayState& s, const Controls& c, bool h
         const i32 run = s.road[p], length = (city::car_end[p] - city::car_start[p]) * unit;
         if (run > length) return parked();
         const i32 d = ((city::car_way[p] > 0 ? city::car_start[p] * unit + run : city::car_end[p] * unit - run) >> 10) << 10;
-        return pose(city::home_x[k] * unit + d, city::home_y[k] * unit - (d >> 1), unit, 0, keep);
+        return pose(city::home_x[k] * unit + d, city::home_y[k] * unit - (d >> 1), unit, 0, Paint::keep);
     }
-    default: return home(k, 0, keep);
+    default: return home(k, 0, Paint::keep);
     }
 }
 
@@ -434,7 +436,7 @@ static inline u32 reshape(DisplayState& s, Frame& frame, const Controls& c, u32&
     u32 spent = 0;
     for (u32 f = 0; f < city::fans; ++f) {
         const u32 turn = (s.spin[f] + f * 9000u) & 0xffffu;   // each fan at its own angle
-        const Node want = home(f, 9, stroke);
+        const Node want = home(f, 9, Paint::stroke);
         if (!s.fresh && frame.paths[f].key == (f << 16 | turn) + 1u && same(frame.nodes[f], want)) continue;
         blades(frame, f, turn);
         frame.nodes[f] = want;
@@ -442,7 +444,7 @@ static inline u32 reshape(DisplayState& s, Frame& frame, const Controls& c, u32&
         ++count;
     }
     const u32 step = (c.sine * 100u + 32768u) >> 16;
-    const Node want = home(city::lines, between(city::low[city::lines], city::high[city::lines], c.reso), stroke);
+    const Node want = home(city::lines, between(city::low[city::lines], city::high[city::lines], c.reso), Paint::stroke);
     if (s.fresh || frame.paths[city::lines].key != ((city::lines << 16) | step) + 1u || !same(frame.nodes[city::lines], want)) {
         lines(frame, step);
         frame.nodes[city::lines] = want;
@@ -471,12 +473,12 @@ static inline char* words(char* out, const char* tail) {
     *out = 0;
     return out;
 }
-static inline void readout(DisplayState& state, const Input& input, Frame& frame) {
+static inline void readout(DisplayState& state, const opxy::SynthScreenInput& input, Frame& frame) {
     if (!show_fps) {
         text(frame, fps_text, hidden_x * unit, hidden_y * unit, unit, "");
         return;
     }
-    const u32 dt = static_cast<u32>(clamp(input.elapsed, 0, 4096));
+    const u32 dt = static_cast<u32>(clamp(input.elapsed(), 0, 4096));
     ++state.frames;
     state.acc += dt;
     if (dt > state.worst) state.worst = dt;
@@ -544,30 +546,22 @@ static inline void hertz_caption(char* out, u32 hertz) {
 static inline u32 times_exp2(u32 x, u32 octaves) {
     return ((x * exp2_fraction(octaves & 0xffffu)) << (octaves >> 16)) >> 16;
 }
-// The page's captions, by slot: detune in cents, bright in hertz; shape, reso, chorus, ring,
-// swell and bite as amounts, 0..100.
-static inline void captions(char (&values)[8][header_capacity], const Controls& c, const i32* slots) {
-    for (u32 i = 0; i < 8; ++i) header_amount(values[i], header_capacity, slots[i]);
-    // detune: 0c .. 30c
-    number(values[1], static_cast<i32>((power15(c.detune) * 30u + 32768u) >> 16));
-    append(values[1], "c");
-    // bright: 80 Hz .. 16 kHz, 7.64 octaves
-    hertz_caption(values[2], times_exp2(80u, (c.bright * 7644u) / 1000u));
-}
-
-// The Shift row's captions, by entry: sine, octave, lowcut, noise; balance, ratio, spread, drift.
-// Octave in feet, lowcut in hertz, ratio as a ratio; the rest as amounts, 0..100.
-static inline u32 step_of(i32 value) { return (q16(value) * 100u + 32768u) >> 16; }
-static inline void shift_captions(char (&values)[8][header_capacity], const i32* row) {
-    for (u32 i = 0; i < 8; ++i) header_amount(values[i], header_capacity, row[i]);
-    static const char* const footage[4] = {"16'", "8'", "4'", "2'"};
-    copy(values[1], header_capacity, footage[(q16(row[1]) * 4u) >> 16]);
-    // lowcut: off, then 20 Hz .. 2 kHz (6.64 octaves)
-    const u32 cut = step_of(row[2]);
-    if (cut) hertz_caption(values[2], times_exp2(20u, cut * 4354u));
-    else copy(values[2], header_capacity, "off");
-    static const char* const ratios[8] = {"0.5", "1", "1.5", "2", "2.6", "3", "3.5", "4"};
-    copy(values[5], header_capacity, ratios[(q16(row[5]) * 8u) >> 16]);
+// Keep the original rounding for the real units. The SDK formats ratios and stock amounts.
+static inline void captions(opxy::ui::ParameterHeader<params::kTable>& header, const Controls& c) {
+    char value[header_capacity];
+    number(value, static_cast<i32>((power15(c.detune) * 30u + 32768u) >> 16));
+    append(value, "c");
+    header.setCaption(params::Id::Detune, value);
+    hertz_caption(value, times_exp2(80u, (c.bright * 7644u) / 1000u));
+    header.setCaption(params::Id::Bright, value);
+    // The header abbreviates feet with a prime.
+    number(value, 16 >> octave_step(c));
+    append(value, "'");
+    header.setCaption(params::Id::Octave, value);
+    const u32 cut = (c.lowcut * 100u + 32768u) >> 16;
+    if (cut) hertz_caption(value, times_exp2(20u, cut * 4354u));
+    else copy(value, header_capacity, "off");
+    header.setCaption(params::Id::Lowcut, value);
 }
 }
 
@@ -596,29 +590,46 @@ inline void display_reset(DisplayState& state) {
     state.dish = 0;
 }
 
-inline void display(DisplayState& state, const opxy::draw::Input& input, Frame& frame) {
+inline void display(DisplayState& state, const opxy::SynthScreenInput& input, Frame& frame) {
     using namespace screen;
     state.notes.update(input);
-    const bool held = input.held_notes != 0 && input.held_notes <= 128;
-    const i32 dt = clamp(input.elapsed, 0, 102);
+    const bool held = input.heldNotes().valueOr(0) != 0;
+    const i32 dt = clamp(input.elapsed(), 0, 102);
     Controls c;
-    c.shape = q16(input.slots[0]); c.detune = q16(input.slots[1]); c.bright = q16(input.slots[2]);
-    c.reso = q16(input.slots[3]); c.chorus = q16(input.slots[4]); c.ring = q16(input.slots[5]);
-    c.swell = q16(input.slots[6]); c.bite = q16(input.slots[7]);
-    // The Shift row's values reach the display whether or not Shift is held (opxy/synth_shift.hpp).
-    const ShiftRow& row = shift_row(input);
-    c.sine = q16(row.values[0]); c.octave = q16(row.values[1]); c.lowcut = q16(row.values[2]); c.noise = q16(row.values[3]);
-    c.balance = q16(row.values[4]); c.ratio = q16(row.values[5]); c.spread = q16(row.values[6]); c.drift = q16(row.values[7]);
+    using params::Id;
+    c.shape = q16(input.normalized(Id::Shape).toQ31());
+    c.detune = q16(input.normalized(Id::Detune).toQ31());
+    c.bright = q16(input.normalized(Id::Bright).toQ31());
+    c.reso = q16(input.normalized(Id::Reso).toQ31());
+    c.chorus = q16(input.normalized(Id::Chorus).toQ31());
+    c.ring = q16(input.normalized(Id::Ring).toQ31());
+    c.swell = q16(input.normalized(Id::Swell).toQ31());
+    c.bite = q16(input.normalized(Id::Bite).toQ31());
+    // The Shift row supplies its own eight words, even when Shift is up.
+    const auto track = input.track().asInstrument();
+    const ShiftRow empty{};
+    const ShiftRow& row = track ? shift_row(track.value()) : empty;
+    const auto shifted = [&row](Id id) {
+        return q16(row.values[static_cast<u32>(id) - params::kTable.kMainCount]);
+    };
+    c.sine = shifted(Id::Sine);
+    c.octave = shifted(Id::Octave);
+    c.lowcut = shifted(Id::Lowcut);
+    c.noise = shifted(Id::Noise);
+    c.balance = shifted(Id::Balance);
+    c.ratio = shifted(Id::Ratio);
+    c.spread = shifted(Id::Spread);
+    c.drift = shifted(Id::Drift);
 
     // Swell: each note re-chooses the windows that flare, and they light one by one.
     if (!held) state.hold = 0;
-    else if (input.note_serial != state.serial) { state.serial = input.note_serial; state.hold = 0; }
+    else if (input.noteSerial() != state.serial) { state.serial = input.noteSerial(); state.hold = 0; }
     else state.hold = clamp(state.hold + dt, 0, 8 * unit);
     glow(state, input, held, dt);
 
     // The train: eases up to chorus's speed while notes are held, and down to a stop.
     const i32 target = held ? (slow + static_cast<i32>((c.chorus * static_cast<u32>(fast - slow)) >> 16)) * unit : 0;
-    if (input.reduced_motion) state.speed = target;
+    if (input.reducedMotion()) state.speed = target;
     else {
         // signed throughout: a slowing train's negative step must stay negative
         const i32 ease = dt * 6 < 1024 ? dt * 6 : 1024;
@@ -631,7 +642,7 @@ inline void display(DisplayState& state, const opxy::draw::Input& input, Frame& 
 
     // The fans and the road's cars: on one pace that eases to 1 while notes are held, and to 0.
     const i32 aim = held ? unit : 0;
-    if (input.reduced_motion) state.pace = aim;
+    if (input.reducedMotion()) state.pace = aim;
     else state.pace += (((aim - state.pace) >> 3) * (dt * 6 < 1024 ? dt * 6 : 1024)) >> 8;
     if (!held && state.pace < unit / 16) state.pace = 0;
     // Balance: the right-hand block's fans are layer I's and layer II's, each as fast as its layer is loud
@@ -658,7 +669,7 @@ inline void display(DisplayState& state, const opxy::draw::Input& input, Frame& 
     }
     // Octave's place for the ball and ratio's way for the dish: eased there, most of the way in 0.15 s.
     const i32 ball = city::ball_step[octave_step(c)] * unit, dish = city::dish_angle[ratio_step(c)];
-    if (input.reduced_motion || state.fresh) {
+    if (input.reducedMotion() || state.fresh) {
         state.ball = ball;
         state.dish = dish;
     } else {
@@ -681,12 +692,8 @@ inline void display(DisplayState& state, const opxy::draw::Input& input, Frame& 
     state.fresh = 0;
     readout(state, input, frame);
 
-    // The titles are definition.json's labels (city.h, from make_panel.py).
-    char values[8][header_capacity];
-    captions(values, c, input.slots);
-    char shift_values[8][header_capacity];
-    shift_captions(shift_values, row.values);
-    page_header(state.header, input, frame, city::titles, values, city::bars, page_header_slots, row, city::shift_titles,
-                shift_values);
+    opxy::ui::ParameterHeader<params::kTable> header{state.header};
+    captions(header, c);
+    header.draw(input, frame, city::bars, row);
 }
 }

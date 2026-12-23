@@ -1,8 +1,9 @@
 #include "core.h"
+#include <opxy_generated/nexus/parameters.hpp>
 #include "tables.h"
-#include <opxy/divide.hpp>
-#include <opxy/q15.hpp>
-#include <opxy/q31.hpp>
+#include <opxy/math/Divide.hpp>
+#include <opxy/math/Q15.hpp>
+#include <opxy/math/Q31.hpp>
 
 // Nexus: a two-layer polysynth after the Yamaha CS-80.
 //
@@ -475,21 +476,28 @@ inline void render(Voice& voice, Shared& shared, u32, opxy::Output output,
     const i32 t = static_cast<i32>(voice.blocks < (1u << 20) ? voice.blocks : (1u << 20));   // up to 25 minutes
     ++voice.blocks;
 
-    const i32 shape = q15(p[0]), detune = q15(p[1]), bright = q15(p[2]), reso = q15(p[3]);
-    const i32 depth = q15(p[4]), ring = q15(p[5]), swell = q15(p[6]), bite = q15(p[7]);
+    const params::Values controls{p};
+    const i32 shape = q15(controls.shape().toQ31());
+    const i32 detune = q15(controls.detune().toQ31());
+    const i32 bright = q15(controls.bright().toQ31());
+    const i32 reso = q15(controls.reso().toQ31());
+    const i32 depth = q15(controls.chorus().toQ31());
+    const i32 ring = q15(controls.ring().toQ31());
+    const i32 swell = q15(controls.swell().toQ31());
+    const i32 bite = q15(controls.bite().toQ31());
     const i32 tc = swell * 2;                                          // Q16
     // The Shift row: sine, octave (16', 8', 4', 2'), lowcut, noise; balance, ratio, spread, drift.
-    const i32 sine_amount = q15(p[8]);
-    const i32 footage = (static_cast<i32>(choice_of(p[9], 4)) - 1) * 65536;   // layer II, Q16 octaves from 8'
-    const i32 lowcut = step_of(p[10]);
-    const i32 breath = (q15(p[11]) * breath_full) >> 15;
-    const i32 balance = step_of(p[12]);
-    const u32 ratio = choice_of(p[13], 8);
+    const i32 sine_amount = q15(controls.sine().toQ31());
+    const i32 footage = (static_cast<i32>(choice_of(controls.normalized(params::Id::Octave).toQ31(), 4)) - 1) * 65536;   // layer II, Q16 octaves from 8'
+    const i32 lowcut = step_of(controls.lowcut().toQ31());
+    const i32 breath = (q15(controls.noise().toQ31()) * breath_full) >> 15;
+    const i32 balance = step_of(controls.balance().toQ31());
+    const u32 ratio = choice_of(controls.normalized(params::Id::Ratio).toQ31(), 8);
     // Half the spread, Q31: about 0.5 at 100, and at 40 exactly what chorus 45 spread before
     // the row (0.889 x chorus), so Tyrell is unchanged.
-    const i32 spread_step = step_of(p[14]);
+    const i32 spread_step = step_of(controls.spread().toQ31());
     const i32 half_spread = spread_step * 10738046 + (spread_step >> 2);
-    const i32 drift = q15(p[15]);
+    const i32 drift = q15(controls.drift().toQ31());
 
     // ---- pitch, Q16 octaves: the swell's late vibrato, drift
     i32 common = 0;

@@ -192,8 +192,7 @@ defaults in the sweep, so settings that turn several of them up cost more.
 
 ## Building
 
-Nexus needs the Open-XY SDK at version 1.13 or later (stereo synth voices and
-a synth's Shift row). A firmware with a Shift-row synth carries the SDK's
+This branch requires Open-XY SDK 2 on `staging`. A firmware with a Shift-row synth carries the SDK's
 preset and step-lock services, about 86 KiB, once for the whole build.
 
 ```sh

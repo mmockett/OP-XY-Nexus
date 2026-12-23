@@ -1,6 +1,8 @@
 #pragma once
-#include <opxy/page_header.hpp>
-#include <opxy/synth_shift.hpp>
+#include <opxy_generated/nexus/parameters.hpp>
+#include <opxy/ui/MachineScreen.hpp>
+#include <opxy/ui/ParameterHeader.hpp>
+#include <opxy/synth/Synth.hpp>
 #include "city.h"
 
 namespace nexus {
@@ -8,7 +10,6 @@ namespace nexus {
 // Text slots 0..15 are the two-page header's; 16 is the frame-rate readout.
 // Nodes 0..3 are reshaping outlines (the fans' blades and the advert's lines), of 9 points each. Every
 // other node is a path but the ball's three, which are circles.
-using Frame = opxy::draw::Frame<city::paths, city::path_points, city::node_count, 17, 16>;
 
 struct DisplayState {
     opxy::draw::NoteTracker notes;

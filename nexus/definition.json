@@ -1,5 +1,5 @@
 {
-  "schema": 1,
+  "schema": 2,
   "id": "nexus",
   "name": "NEXUS",
   "parameters": [
@@ -12,7 +12,9 @@
         "minimum": 0,
         "maximum": 1
       },
-      "display": "percent"
+      "slot": 0,
+      "unit": "none",
+      "caption": "stock00to99"
     },
     {
       "id": "detune",
@@ -23,7 +25,9 @@
         "maximum": 30,
         "exponent": 1.5
       },
-      "display": "percent"
+      "slot": 1,
+      "unit": "none",
+      "caption": "stock00to99"
     },
     {
       "id": "bright",
@@ -34,7 +38,9 @@
         "minimum": 80,
         "maximum": 16000
       },
-      "display": "percent"
+      "slot": 2,
+      "unit": "none",
+      "caption": "stock00to99"
     },
     {
       "id": "reso",
@@ -45,7 +51,9 @@
         "minimum": 0,
         "maximum": 1
       },
-      "display": "percent"
+      "slot": 3,
+      "unit": "none",
+      "caption": "stock00to99"
     },
     {
       "id": "chorus",
@@ -57,7 +65,9 @@
         "minimum": 0,
         "maximum": 1
       },
-      "display": "percent"
+      "slot": 4,
+      "unit": "none",
+      "caption": "stock00to99"
     },
     {
       "id": "ring",
@@ -69,7 +79,9 @@
         "minimum": 0,
         "maximum": 1
       },
-      "display": "percent"
+      "slot": 5,
+      "unit": "none",
+      "caption": "stock00to99"
     },
     {
       "id": "swell",
@@ -81,7 +93,9 @@
         "minimum": 0,
         "maximum": 1
       },
-      "display": "percent"
+      "slot": 6,
+      "unit": "none",
+      "caption": "stock00to99"
     },
     {
       "id": "bite",
@@ -93,7 +107,9 @@
         "minimum": 0,
         "maximum": 1
       },
-      "display": "percent"
+      "slot": 7,
+      "unit": "none",
+      "caption": "stock00to99"
     }
   ],
   "shift": [
@@ -106,7 +122,9 @@
         "minimum": 0,
         "maximum": 1
       },
-      "display": "percent"
+      "slot": 0,
+      "unit": "none",
+      "caption": "stock00to99"
     },
     {
       "id": "octave",
@@ -115,13 +133,27 @@
       "mapping": {
         "kind": "enum",
         "labels": [
-          "16ft",
-          "8ft",
-          "4ft",
-          "2ft"
+          {
+            "id": "choice0",
+            "label": "16ft"
+          },
+          {
+            "id": "choice1",
+            "label": "8ft"
+          },
+          {
+            "id": "choice2",
+            "label": "4ft"
+          },
+          {
+            "id": "choice3",
+            "label": "2ft"
+          }
         ]
       },
-      "display": "enum"
+      "slot": 1,
+      "unit": "none",
+      "caption": "enumLabel"
     },
     {
       "id": "lowcut",
@@ -132,7 +164,9 @@
         "minimum": 20,
         "maximum": 2000
       },
-      "display": "percent"
+      "slot": 2,
+      "unit": "none",
+      "caption": "stock00to99"
     },
     {
       "id": "noise",
@@ -143,7 +177,9 @@
         "minimum": 0,
         "maximum": 1
       },
-      "display": "percent"
+      "slot": 3,
+      "unit": "none",
+      "caption": "stock00to99"
     },
     {
       "id": "balance",
@@ -154,7 +190,9 @@
         "minimum": 0,
         "maximum": 1
       },
-      "display": "percent"
+      "slot": 4,
+      "unit": "none",
+      "caption": "stock00to99"
     },
     {
       "id": "ratio",
@@ -163,17 +201,43 @@
       "mapping": {
         "kind": "enum",
         "labels": [
-          "0.5",
-          "1",
-          "1.5",
-          "2",
-          "2.6",
-          "3",
-          "3.5",
-          "4"
+          {
+            "id": "choice0",
+            "label": "0.5"
+          },
+          {
+            "id": "choice1",
+            "label": "1"
+          },
+          {
+            "id": "choice2",
+            "label": "1.5"
+          },
+          {
+            "id": "choice3",
+            "label": "2"
+          },
+          {
+            "id": "choice4",
+            "label": "2.6"
+          },
+          {
+            "id": "choice5",
+            "label": "3"
+          },
+          {
+            "id": "choice6",
+            "label": "3.5"
+          },
+          {
+            "id": "choice7",
+            "label": "4"
+          }
         ]
       },
-      "display": "enum"
+      "slot": 5,
+      "unit": "none",
+      "caption": "enumLabel"
     },
     {
       "id": "spread",
@@ -184,7 +248,9 @@
         "minimum": 0,
         "maximum": 1
       },
-      "display": "percent"
+      "slot": 6,
+      "unit": "none",
+      "caption": "stock00to99"
     },
     {
       "id": "drift",
@@ -195,7 +261,9 @@
         "minimum": 0,
         "maximum": 1
       },
-      "display": "percent"
+      "slot": 7,
+      "unit": "none",
+      "caption": "stock00to99"
     }
   ],
   "presets": {
@@ -506,5 +574,105 @@
     },
     "releaseCallback": 1
   },
-  "press": "page"
+  "press": "page",
+  "savedOrder": {
+    "parameters": [
+      [
+        "shape",
+        false,
+        []
+      ],
+      [
+        "detune",
+        false,
+        []
+      ],
+      [
+        "bright",
+        false,
+        []
+      ],
+      [
+        "reso",
+        false,
+        []
+      ],
+      [
+        "chorus",
+        false,
+        []
+      ],
+      [
+        "ring",
+        false,
+        []
+      ],
+      [
+        "swell",
+        false,
+        []
+      ],
+      [
+        "bite",
+        false,
+        []
+      ]
+    ],
+    "shift": [
+      [
+        "sine",
+        false,
+        []
+      ],
+      [
+        "octave",
+        false,
+        [
+          "choice0",
+          "choice1",
+          "choice2",
+          "choice3"
+        ]
+      ],
+      [
+        "lowcut",
+        false,
+        []
+      ],
+      [
+        "noise",
+        false,
+        []
+      ],
+      [
+        "balance",
+        false,
+        []
+      ],
+      [
+        "ratio",
+        false,
+        [
+          "choice0",
+          "choice1",
+          "choice2",
+          "choice3",
+          "choice4",
+          "choice5",
+          "choice6",
+          "choice7"
+        ]
+      ],
+      [
+        "spread",
+        false,
+        []
+      ],
+      [
+        "drift",
+        false,
+        []
+      ]
+    ]
+  }
 }

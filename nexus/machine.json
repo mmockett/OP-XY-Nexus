@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "sdk": "1.13",
+  "sdk": "^2.0",
   "kind": "synth",
   "description": "A two-layer polysynth after the CS-80: brass that blooms and bites, two resonant filters a layer, a sine, ring modulation and the CS-80's stereo chorus.",
   "presetDefaults": {

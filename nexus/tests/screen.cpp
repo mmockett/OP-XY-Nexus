@@ -14,6 +14,7 @@
 // in the points of their outlines (the device redraws those, at a cost by their points), while notes are held
 // and while controls turn; and how much of the screen is filled, which the device pays for every frame.
 #include "../display.cpp"
+#include <opxy/testing/Doubles.hpp>
 #include "outlines.h"
 #include <cmath>
 #include <cstdio>
@@ -21,7 +22,6 @@
 
 // The Shift row the display reads (the OP-XY fills it for the selected track's synth).
 opxy::draw::ShiftRow row;
-extern "C" const opxy::draw::ShiftRow* opxy_synth_shift(opxy::u32) { return &row; }
 
 namespace {
 using opxy::i32;
@@ -57,6 +57,7 @@ opxy::draw::Input input_of(const i32 (&slots)[8], u32 held, u32 serial) {
     for (int k = 0; k < 4; ++k) { in.parameters[k] = slots[k]; in.shown[k] = static_cast<opxy::u8>(k); }
     in.elapsed = 33;                       // about 31 frames a second, the device's rate
     in.track = 1;
+    opxy::testing::setSynthShiftRow(in.track, row);
     in.note_serial = serial;
     in.held_notes = held;
     in.note_off_serial = serial;
@@ -148,7 +149,7 @@ void check_outlines() {
         expect(o.turn >= 25, "an outline turns within 2.5 degrees of straight back");
         expect((o.gap * node.scale >> 10) >= unit / 8, "neighbouring points closer than 1/8 px on screen");
         expect((o.closing * node.scale >> 10) >= unit / 4, "a closing edge under 1/4 px on screen");
-        expect(node.paint != opxy::draw::fill_and_stroke || o.filled, "a fill on a node whose artwork has none");
+        expect(node.paint != opxy::draw::Paint::fill_and_stroke || o.filled, "a fill on a node whose artwork has none");
     }
 }
 
@@ -156,7 +157,7 @@ double most_filled = 0, most_fog = 0, most_weighted = 0;
 Change step(const i32 (&slots)[8], u32 held, u32 serial) {
     std::memcpy(&before, &frame, sizeof frame);
     const opxy::draw::Input in = input_of(slots, held, serial);
-    nexus::display(state, in, frame);
+    nexus::display(state, opxy::SynthScreenInput{in, false, {}, {}, {}}, frame);
     const double f = filled();
     if (f > most_filled) most_filled = f;
     if (fog_area > most_fog) most_fog = fog_area;
@@ -327,7 +328,7 @@ int main() {
     }
 
     // The header names each control by its definition.json label and shows its caption: page 1,
-    // page 2 and the Shift row under each page. Swell and bite are amounts, 0..100.
+    // page 2 and the Shift row under each page. Stock captions use two digits, 00..99.
     {
         const char* const page_titles[2][4] = {{"shape", "detune", "bright", "reso"}, {"chorus", "ring", "swell", "bite"}};
         const char* const row_titles[2][4] = {{"sine", "octave", "lowcut", "noise"}, {"balance", "ratio", "spread", "drift"}};
@@ -342,7 +343,7 @@ int main() {
                 opxy::draw::Input in = input_of(s, 0, 7);
                 for (int c = 0; c < 4; ++c) in.shown[c] = static_cast<opxy::u8>(4 * page + c);
                 in.reduced_motion = 1;     // the header snaps to the page
-                nexus::display(state, in, frame);
+                nexus::display(state, opxy::SynthScreenInput{in, false, {}, {}, {}}, frame);
                 for (int c = 0; c < 4; ++c) {
                     const char* want = held ? row_titles[page][c] : page_titles[page][c];
                     if (std::strcmp(frame.texts[c].chars, want)) {
@@ -352,12 +353,12 @@ int main() {
                     }
                 }
                 if (page == 1 && !held) {
-                    expect(!std::strcmp(frame.header[2], "100"), "swell's caption isn't its amount");
+                    expect(!std::strcmp(frame.header[2], "99"), "swell's caption isn't its amount");
                     expect(!std::strcmp(frame.header[3], "50"), "bite's caption isn't its amount");
                 }
                 if (held) {
-                    // Tyrell's row: sine 0, octave 8', lowcut off, noise 6; balance 50, ratio 1.5, spread 40, drift 25
-                    const char* const shown[2][4] = {{"0", "8'", "off", "6"}, {"50", "1.5", "40", "25"}};
+                    // The saved Q31 words for noise and spread are just below 6% and 40%.
+                    const char* const shown[2][4] = {{"00", "8'", "off", "05"}, {"50", "1.5", "39", "25"}};
                     for (int c = 0; c < 4; ++c)
                         if (std::strcmp(frame.header[c], shown[page][c])) {
                             std::printf("FAIL the Shift row's %s shows %s, not %s\n", row_titles[page][c], frame.header[c],
@@ -384,7 +385,7 @@ int main() {
                 opxy::draw::Input in = input_of(s, v & 1, 1 + v / 16);
                 if (line) for (int c = 0; c < 4; ++c) in.shown[c] = static_cast<opxy::u8>(4 + c);
                 std::memcpy(&before, &frame, sizeof frame);
-                nexus::display(state, in, frame);
+                nexus::display(state, opxy::SynthScreenInput{in, false, {}, {}, {}}, frame);
                 expect(opxy::draw::valid(frame), "a frame with Shift held is invalid");
                 for (int c = 0; c < 4; ++c) expect(frame.header[c][0] != 0, "a Shift caption is empty");
             }
@@ -506,7 +507,7 @@ int main() {
         std::memcpy(&before, &frame, sizeof frame);
         opxy::draw::Input in = input_of(slots, f < 150 ? 1u : 0u, 995);
         in.reduced_motion = 1;
-        nexus::display(state, in, frame);
+        nexus::display(state, opxy::SynthScreenInput{in, false, {}, {}, {}}, frame);
         expect(opxy::draw::valid(frame), "a reduced-motion frame is invalid");
         expect(changed().points <= most_points, "a reduced-motion frame changes more points than the budget");
     }
@@ -538,7 +539,7 @@ int main() {
                 continue;
             }
             const bool donor = n.shade >= city::fog_donor && n.shade < city::fog_donor + city::fog_donors;
-            expect(!hidden(n) && donor && n.paint == opxy::draw::fill_and_stroke, "the fog isn't painted from its donors");
+            expect(!hidden(n) && donor && n.paint == opxy::draw::Paint::fill_and_stroke, "the fog isn't painted from its donors");
             if (!donor) continue;
             const u32 alpha = city::fog_alpha[n.shade - city::fog_donor];
             expect(alpha >= last, "the fog thins as bright rises");
